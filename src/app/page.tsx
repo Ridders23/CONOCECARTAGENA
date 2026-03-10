@@ -141,7 +141,7 @@ export default async function Home() {
                         <Star key={index} className="h-4 w-4 fill-current" />
                       ))}
                     </div>
-                    <p className="text-slate-700 mb-4">"{testimonial.content}"</p>
+                    <p className="text-slate-700 mb-4">&ldquo;{testimonial.content}&rdquo;</p>
                     <p className="font-semibold text-slate-900">{testimonial.authorName}</p>
                   </CardContent>
                 </Card>
