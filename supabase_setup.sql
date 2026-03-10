@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS site_settings (
   primary_color_hex text NOT NULL DEFAULT '#0ea5e9',
   logo_main text,
   logo_favicon text,
+  hero_banner text,
   whatsapp_number_global text,
   hero_heading text,
   hero_subheading text,
@@ -142,6 +143,8 @@ CREATE TABLE IF NOT EXISTS manual_converted_requests (
 );
 
 -- Set FK for feature_city_id
+ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS hero_banner text;
+ALTER TABLE site_settings DROP CONSTRAINT IF EXISTS site_settings_feature_city_id_fkey;
 ALTER TABLE site_settings ADD CONSTRAINT site_settings_feature_city_id_fkey FOREIGN KEY (feature_city_id) REFERENCES cities(id) ON DELETE SET NULL;
 
 -- Create Storage Bucket
@@ -188,4 +191,4 @@ CREATE POLICY "Admin can update images" ON storage.objects FOR UPDATE USING (buc
 CREATE POLICY "Admin can delete images" ON storage.objects FOR DELETE USING (bucket_id = 'images' AND auth.role() = 'authenticated');
 
 -- Insert Initial Seed Data for Site Settings
-INSERT INTO site_settings (id, name, primary_color_hex, hero_heading, hero_subheading) VALUES (1, 'Conoce Cartagena', '#0ea5e9', 'Descubre la Magia de Cartagena', 'Los mejores planes y experiencias en la ciudad heroica, diseñados a tu medida.') ON CONFLICT (id) DO NOTHING;
+INSERT INTO site_settings (id, name, primary_color_hex, hero_heading, hero_subheading) VALUES (1, 'Conoce Cartagena', '#0ea5e9', 'Descubre la Magia de Cartagena', 'Los mejores planes y experiencias en la ciudad heroica, diseÃ±ados a tu medida.') ON CONFLICT (id) DO NOTHING;

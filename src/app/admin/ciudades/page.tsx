@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Edit2, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { sanitizePayload } from "@/lib/utils";
 import { toast } from "sonner";
 
 export default function AdminCiudadesPage() {
@@ -18,20 +19,20 @@ export default function AdminCiudadesPage() {
   const [formData, setFormData] = useState({ name: "", slug: "", image_url: "", is_active: true });
   const supabase = createClient();
 
-  const fetchCities = async () => {
+  const fetchCities = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('cities').select('*').order('created_at', { ascending: false });
+    const { data, error } = await supabase.from("cities").select("*").order("created_at", { ascending: false });
     if (error) {
       toast.error("Error al cargar ciudades");
     } else {
       setCities(data || []);
     }
     setLoading(false);
-  };
+  }, [supabase]);
 
   useEffect(() => {
     fetchCities();
-  }, []);
+  }, [fetchCities]);
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
@@ -39,14 +40,16 @@ export default function AdminCiudadesPage() {
       const file = event.target.files[0];
       setUploadingImage(true);
 
-      const fileExt = file.name.split('.').pop();
+      const fileExt = file.name.split(".").pop();
       const fileName = `${Math.random()}.${fileExt}`;
       const filePath = `ciudades/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+      const { error: uploadError } = await supabase.storage.from("images").upload(filePath, file);
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("images").getPublicUrl(filePath);
 
       setFormData({ ...formData, image_url: publicUrl });
       toast.success("Imagen subida con éxito");
@@ -59,7 +62,8 @@ export default function AdminCiudadesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.from('cities').insert([formData]);
+    const payload = sanitizePayload(formData);
+    const { error } = await supabase.from("cities").insert([payload]);
     if (error) {
       toast.error(`Error: ${error.message}`);
     } else {
@@ -72,18 +76,16 @@ export default function AdminCiudadesPage() {
 
   const deleteCity = async (id: string, imageUrl: string) => {
     if (!confirm("¿Seguro que deseas eliminar esta ciudad?")) return;
-    
-    // Attempt delete
-    const { error } = await supabase.from('cities').delete().eq('id', id);
+
+    const { error } = await supabase.from("cities").delete().eq("id", id);
     if (error) {
       toast.error(`Error al eliminar: ${error.message}`);
     } else {
-      // Cleanup image if exists
       if (imageUrl) {
-        const urlParts = imageUrl.split('/images/');
+        const urlParts = imageUrl.split("/images/");
         if (urlParts.length > 1) {
           const storagePath = urlParts[1];
-          await supabase.storage.from('images').remove([storagePath]);
+          await supabase.storage.from("images").remove([storagePath]);
         }
       }
       toast.success("Ciudad eliminada");
@@ -98,7 +100,7 @@ export default function AdminCiudadesPage() {
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">Ciudades Destino</h1>
           <p className="text-slate-500 mt-1">Gestiona las ciudades donde operas los planes.</p>
         </div>
-        
+
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button className="bg-primary hover:bg-primary/90">
@@ -112,19 +114,18 @@ export default function AdminCiudadesPage() {
             <form onSubmit={handleSubmit} className="space-y-4 mt-4">
               <div className="space-y-2">
                 <Label>Nombre</Label>
-                <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="Ej: Santa Marta" required />
+                <Input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Ej: Santa Marta" required />
               </div>
               <div className="space-y-2">
                 <Label>Slug (URL amistosa)</Label>
-                <Input value={formData.slug} onChange={e => setFormData({...formData, slug: e.target.value})} placeholder="ej: santa-marta" required />
+                <Input value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} placeholder="ej: santa-marta" required />
               </div>
               <div className="space-y-2">
                 <Label>Imagen Resumen</Label>
                 {formData.image_url ? (
                   <div className="relative w-full h-32 rounded-md overflow-hidden bg-slate-100 border">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={formData.image_url} alt="Vista previa" className="w-full h-full object-cover" />
-                    <Button type="button" variant="destructive" size="sm" className="absolute top-2 right-2" onClick={() => setFormData({...formData, image_url: ""})}>Cambiar</Button>
+                    <Button type="button" variant="destructive" size="sm" className="absolute top-2 right-2" onClick={() => setFormData({ ...formData, image_url: "" })}>Cambiar</Button>
                   </div>
                 ) : (
                   <Input type="file" accept="image/*" onChange={handleFileUpload} disabled={uploadingImage} />
@@ -137,7 +138,6 @@ export default function AdminCiudadesPage() {
             </form>
           </DialogContent>
         </Dialog>
-
       </div>
 
       <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
@@ -147,7 +147,7 @@ export default function AdminCiudadesPage() {
             <Input placeholder="Buscar ciudades..." className="pl-9 bg-white" />
           </div>
         </div>
-        
+
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b">
@@ -168,7 +168,6 @@ export default function AdminCiudadesPage() {
                 <tr key={city.id} className="border-b last:border-0 hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-4">
                     {city.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img src={city.image_url} alt={city.name} className="h-10 w-10 rounded-md object-cover border" />
                     ) : (
                       <div className="h-10 w-10 rounded-md bg-slate-100 border flex items-center justify-center text-slate-400 text-xs text-center">Sin img</div>
@@ -177,8 +176,8 @@ export default function AdminCiudadesPage() {
                   <td className="px-6 py-4 font-medium text-slate-900">{city.name}</td>
                   <td className="px-6 py-4 text-slate-500">{city.slug}</td>
                   <td className="px-6 py-4">
-                    <Badge className={city.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}>
-                      {city.is_active ? 'Activa' : 'Inactiva'}
+                    <Badge className={city.is_active ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"}>
+                      {city.is_active ? "Activa" : "Inactiva"}
                     </Badge>
                   </td>
                   <td className="px-6 py-4 text-right">
